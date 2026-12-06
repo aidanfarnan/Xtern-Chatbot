@@ -1,19 +1,24 @@
-// Extern Support Chat: AI answers for free-typed questions.
+// Extern Support Chat: AI answers for free-typed questions, using OpenAI (ChatGPT).
 //
 // The page (chat.js) still handles buttons and crisis keywords itself with fixed scripts.
-// Anything else typed is sent here, answered by Claude using only the documents in knowledge/.
+// Anything else typed is sent here and answered using only the documents in knowledge/.
 //
-// Setup: in Netlify, Site configuration > Environment variables, add ANTHROPIC_API_KEY.
-// Optional: EXTERN_CHAT_MODEL (default claude-opus-5-5) and EXTERN_CHAT_EFFORT (default low).
+// Setup: in Netlify, Site configuration > Environment variables, add OPENAI_API_KEY.
+// Optional:
+//   EXTERN_CHAT_MODEL      default gpt-4o-mini (an older, low-cost model)
+//   EXTERN_DAILY_LIMIT     default 500 AI answers per day for the whole site
+//   EXTERN_HOURLY_PER_USER default 30 AI answers per hour from one connection
 // Without a key this returns 503 and the page falls back to its scripted answers.
 //
-// Privacy: message text is never logged here. Only errors and token counts are.
+// Privacy: message text is never logged or stored here. The daily counter stores only a number.
 
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
+import { getStore } from "@netlify/blobs";
 import { KNOWLEDGE } from "./_generated/knowledge.mjs";
 
-const MODEL = process.env.EXTERN_CHAT_MODEL || "claude-opus-5-5";
-const EFFORT = process.env.EXTERN_CHAT_EFFORT || "low"; // chat replies rarely gain from more thinking
+const MODEL = process.env.EXTERN_CHAT_MODEL || "gpt-4o-mini";
+const DAILY_LIMIT = Number(process.env.EXTERN_DAILY_LIMIT) || 500;
+const HOURLY_PER_USER = Number(process.env.EXTERN_HOURLY_PER_USER) || 30;
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 1500;
 
@@ -31,16 +36,10 @@ How to answer:
 - Stay on housing, homelessness, drugs and alcohol, wellbeing and Extern's services. For anything else, kindly say what you can help with.
 - Plain text only. You may use **bold** for a service name before its number.`;
 
-// Stable system prompt: identical bytes on every request so the knowledge is served from the prompt cache.
-const SYSTEM = [
-  {
-    type: "text",
-    text: `${INSTRUCTIONS}\n\n<knowledge>\n${KNOWLEDGE}\n</knowledge>`,
-    cache_control: { type: "ephemeral" },
-  },
-];
+// Identical text on every request: OpenAI caches a repeated prompt start automatically, which lowers cost.
+const SYSTEM = `${INSTRUCTIONS}\n\n<knowledge>\n${KNOWLEDGE}\n</knowledge>`;
 
-const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+const client = process.env.OPENAI_API_KEY ? new OpenAI() : null;
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -49,10 +48,57 @@ function json(status, body) {
   });
 }
 
+// ---------- Limits ----------
+// Layer 1: Netlify's own rate limit (see `config` at the bottom): a short burst limit per visitor.
+// Layer 2: an hourly limit per visitor, kept in memory only. Each running copy of the function keeps
+//          its own count, so this is a backstop rather than exact.
+// Layer 3: a daily cap for the whole site, stored in Netlify Blobs, so a bad day can't run up the bill.
+
+const hits = new Map(); // visitor -> timestamps in the last hour
+function overHourlyLimit(visitor) {
+  const now = Date.now();
+  const recent = (hits.get(visitor) || []).filter((t) => now - t < 3600_000);
+  if (recent.length >= HOURLY_PER_USER) {
+    hits.set(visitor, recent);
+    return true;
+  }
+  recent.push(now);
+  hits.set(visitor, recent);
+  if (hits.size > 5000) for (const [k, v] of hits) if (now - v[v.length - 1] > 3600_000) hits.delete(k);
+  return false;
+}
+
+// Adds one to today's count and returns false once the daily cap is reached.
+async function underDailyCap() {
+  let store;
+  try {
+    store = getStore("chat-usage");
+  } catch {
+    return true; // Blobs not available (e.g. plain local run): skip the daily cap
+  }
+  const key = `count-${new Date().toISOString().slice(0, 10)}`;
+  try {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      if (attempt) await new Promise((r) => setTimeout(r, 20 + Math.random() * 80 * attempt));
+      const current = await store.getWithMetadata(key, { type: "json" });
+      const count = current?.data?.count ?? 0;
+      if (count >= DAILY_LIMIT) return false;
+      const result = current
+        ? await store.setJSON(key, { count: count + 1 }, { onlyIfMatch: current.etag })
+        : await store.setJSON(key, { count: 1 }, { onlyIfNew: true });
+      if (result.modified) return true; // otherwise another request wrote first: read again
+    }
+    return true; // very busy moment: let it through rather than block someone
+  } catch (err) {
+    console.error("Daily counter unavailable:", err?.message);
+    return true;
+  }
+}
+
 // Only accept plain text turns from the page, trimmed to sensible limits.
 function cleanMessages(input) {
   if (!Array.isArray(input)) return null;
-  let msgs = input
+  const msgs = input
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS).trim() }))
     .filter((m) => m.content)
@@ -62,7 +108,7 @@ function cleanMessages(input) {
   return msgs;
 }
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method === "GET") return json(200, { ai: Boolean(client) });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
   if (!client) return json(503, { error: "not_configured" });
@@ -76,42 +122,46 @@ export default async (req) => {
   const messages = cleanMessages(body?.messages);
   if (!messages) return json(400, { error: "bad_messages" });
 
+  const visitor = context?.ip || req.headers.get("x-nf-client-connection-ip") || "unknown";
+  if (overHourlyLimit(visitor)) return json(429, { error: "rate_limited" });
+  if (!(await underDailyCap())) return json(429, { error: "daily_limit" });
+
   const encoder = new TextEncoder();
   // The reply is streamed as plain text. A NUL character followed by a code marks a problem,
-  // so the page can show its scripted fallback instead.
+  // so the page can show its scripted answer instead.
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const claude = client.beta.messages.stream({
+        const completion = await client.chat.completions.create({
           model: MODEL,
-          max_tokens: 8000,
-          output_config: { effort: EFFORT },
-          // If a safety classifier declines, the API retries on a suitable model in the same call.
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
-          system: SYSTEM,
-          messages,
+          max_completion_tokens: 600,
+          temperature: 0.3,
+          stream: true,
+          stream_options: { include_usage: true },
+          messages: [{ role: "system", content: SYSTEM }, ...messages],
         });
-        for await (const event of claude) {
-          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-            controller.enqueue(encoder.encode(event.delta.text));
-          }
+        let finish = null;
+        let usage = null;
+        for await (const chunk of completion) {
+          const choice = chunk.choices?.[0];
+          if (choice?.delta?.content) controller.enqueue(encoder.encode(choice.delta.content));
+          if (choice?.finish_reason) finish = choice.finish_reason;
+          if (chunk.usage) usage = chunk.usage;
         }
-        const final = await claude.finalMessage();
         console.log(
           JSON.stringify({
-            model: final.model,
-            stop: final.stop_reason,
-            in: final.usage.input_tokens,
-            cached: final.usage.cache_read_input_tokens,
-            out: final.usage.output_tokens,
+            model: MODEL,
+            finish,
+            in: usage?.prompt_tokens,
+            cached: usage?.prompt_tokens_details?.cached_tokens,
+            out: usage?.completion_tokens,
           })
         );
-        if (final.stop_reason === "refusal") controller.enqueue(encoder.encode("\u0000REFUSAL"));
+        if (finish === "content_filter") controller.enqueue(encoder.encode("\u0000REFUSAL"));
       } catch (err) {
-        if (err instanceof Anthropic.RateLimitError) console.error("Rate limited");
-        else if (err instanceof Anthropic.AuthenticationError) console.error("Invalid ANTHROPIC_API_KEY");
-        else if (err instanceof Anthropic.APIError) console.error(`API error ${err.status}: ${err.message}`);
+        if (err instanceof OpenAI.RateLimitError) console.error("OpenAI rate limit or quota reached");
+        else if (err instanceof OpenAI.AuthenticationError) console.error("Invalid OPENAI_API_KEY");
+        else if (err instanceof OpenAI.APIError) console.error(`OpenAI error ${err.status}: ${err.message}`);
         else console.error("Chat function error:", err?.message);
         controller.enqueue(encoder.encode("\u0000ERROR"));
       } finally {
@@ -129,4 +179,12 @@ export default async (req) => {
   });
 };
 
-export const config = { path: "/api/chat" };
+export const config = {
+  path: "/api/chat",
+  // Netlify rate limit: at most 8 messages per minute from one visitor. Netlify answers 429 itself.
+  rateLimit: {
+    windowLimit: 8,
+    windowSize: 60,
+    aggregateBy: ["ip", "domain"],
+  },
+};

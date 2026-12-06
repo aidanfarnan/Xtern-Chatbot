@@ -10,6 +10,7 @@
     "test:questions": "node scripts/test-questions.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0"
+    "@netlify/blobs": "^11.1.12",
+    "openai": "^7.71.0"
   }
 }

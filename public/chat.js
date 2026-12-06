@@ -369,6 +369,16 @@ async function askAI(text) {
     typing.remove();
     busy = false;
     if (!res || res.status === 503 || res.status === 404) AI.available = false;
+    if (res && res.status === 429) {
+      const info = await res.json().catch(() => ({}));
+      if (info.error === "daily_limit") AI.available = false; // use the scripts for the rest of this visit
+      const el = document.createElement("div");
+      el.className = "msg bot";
+      el.textContent = info.error === "daily_limit"
+        ? "I can't answer typed questions right now, but the options below still work, and you can always call one of the numbers I give."
+        : "You're sending messages quite quickly. Please wait a minute before typing again. In the meantime, these options still work:";
+      $msgs.appendChild(el); scroll();
+    }
     return false; // caller falls back to the scripts
   }
   AI.available = true;
