@@ -1,17 +1,19 @@
-# Extern Support Chat (concept mock-up)
+# Support Chat (generic demo)
 
-A support chatbot for Extern covering **homelessness** and **drugs & alcohol** in one place.
+A **demonstration** support chatbot covering **homelessness** and **drugs & alcohol** in one place. It is not a real service and is not run by, or connected to, any organisation it mentions. Extern's published services are used as sample knowledge content.
+
+The site makes this very clear to visitors: a sticky red "DEMO ONLY" banner on every page, a notice they must accept on first visit (with emergency numbers and a "Leave this site" button), DEMO tags in the header and chat, a demo warning in the first chat message and on every AI answer, and the AI is told never to speak as any organisation.
 
 - **Buttons and crisis words** (suicide, overdose and so on) always use fixed, reviewed scripts. This never depends on the AI.
-- **Other typed questions** are answered by AI using only Extern's own guidance in the `knowledge/` folder. OpenAI (ChatGPT), Anthropic (Claude), Google Gemini and others are supported, and switching is a Netlify setting.
+- **Other typed questions** are answered by AI using only the guidance in the `knowledge/` folder. OpenAI (ChatGPT), Anthropic (Claude), Google Gemini and others are supported, and switching is a Netlify setting.
 - With no API key set, the whole thing still works on the fixed scripts alone.
 
 ## What's where
 
 | Path | What it is |
 |---|---|
-| `knowledge/` | **Extern's guidance.** Tone of voice, safeguarding, contacts, services. Staff edit these. See `knowledge/README.md` |
-| `public/` | The website: `index.html` (chat demo), `questions.html` (example questions), `chat.js` (scripts and chat logic), `styles.css`, `assets/` (Extern logo) |
+| `knowledge/` | **The guidance (sample content).** Tone of voice, safeguarding, contacts, services. Staff edit these. See `knowledge/README.md` |
+| `public/` | The website: `index.html` (chat demo), `questions.html` (example questions), `chat.js` (scripts and chat logic), `styles.css`, `demo-notice.js` (first-visit demo notice), `assets/` (generic icon) |
 | `netlify/functions/chat.mjs` | The server code that sends typed questions plus the knowledge files to the AI, with rate limits |
 | `netlify/lib/ai-providers.mjs` | One small adapter per AI service. Add a new service here |
 | `scripts/build-knowledge.mjs` | Bundles `knowledge/` for the function. Netlify runs it on every deploy |
@@ -95,7 +97,7 @@ To run everything locally instead: `npm install`, `npm run build`, then `npx net
 
 ## Before real users
 
-- Extern checks every file marked **DRAFT** in `knowledge/` and fills in each **[TO ADD]**.
+- The charity checks every file marked **DRAFT** in `knowledge/` and fills in each **[TO ADD]**.
 - Safeguarding lead signs off `03-safeguarding.md`, and clinical lead the drugs and alcohol content.
 - Data protection (GDPR) review of whichever AI service is used: its data terms, retention, and where data is processed. Repeat it if you switch service.
 - Set a monthly budget in the AI service's billing settings.
