@@ -119,7 +119,7 @@ export function chooseProvider(env = process.env) {
 
   if (name === "anthropic") {
     if (!env.ANTHROPIC_API_KEY) return { error: "EXTERN_AI_PROVIDER is anthropic but ANTHROPIC_API_KEY is not set." };
-    const model = env.EXTERN_CHAT_MODEL || "claude-opus-5-5";
+    const model = env.EXTERN_CHAT_MODEL || "claude-haiku-5-5"; // low-cost; set EXTERN_CHAT_MODEL=claude-opus-5-5 for the most capable
     return { name, model, adapter: anthropic(model, env.ANTHROPIC_API_KEY, env.EXTERN_AI_EFFORT || "low") };
   }
 

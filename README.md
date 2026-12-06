@@ -39,7 +39,7 @@ Switching is done entirely in Netlify's environment variables, with no code chan
 | Service | Key setting | Default model | Notes |
 |---|---|---|---|
 | OpenAI (ChatGPT) | `OPENAI_API_KEY` | `gpt-4o-mini` | Older and low-cost. `gpt-4.1-nano` is a similar option |
-| Anthropic (Claude) | `ANTHROPIC_API_KEY` | `claude-opus-5-5` | Most capable. `claude-haiku-5-5` is much cheaper |
+| Anthropic (Claude) | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` | Low-cost. `claude-opus-5-5` is the most capable, at a higher price |
 | Google Gemini | `GEMINI_API_KEY` | set `EXTERN_CHAT_MODEL` | Uses Google's OpenAI-compatible endpoint |
 | Mistral | `MISTRAL_API_KEY` | set `EXTERN_CHAT_MODEL` | |
 | Groq | `GROQ_API_KEY` | set `EXTERN_CHAT_MODEL` | Fast open models |
@@ -49,7 +49,7 @@ Switching is done entirely in Netlify's environment variables, with no code chan
 **Examples**
 
 - Switch to Claude: add `ANTHROPIC_API_KEY` and set `EXTERN_AI_PROVIDER=anthropic`.
-- Cheaper Claude: also set `EXTERN_CHAT_MODEL=claude-haiku-5-5`.
+- More capable Claude: also set `EXTERN_CHAT_MODEL=claude-opus-5-5`.
 - Back to ChatGPT: set `EXTERN_AI_PROVIDER=openai`. Keeping both keys saved makes switching back and forth quick.
 
 Model names change and older ones get retired, so check the service's own model list when choosing one. If something is misconfigured, the chat keeps working on the fixed scripts and Netlify's function log says what's missing, for example "EXTERN_AI_PROVIDER is gemini: set EXTERN_CHAT_MODEL". Each answer is logged with the service, model and token counts (never the message text), so costs can be compared.
