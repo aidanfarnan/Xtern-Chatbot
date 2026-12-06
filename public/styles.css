@@ -142,3 +142,7 @@ footer img { height: 32px; display: block; margin: 0 auto 10px; }
   .q-list { grid-template-columns: 1fr; }
   main.page:not(.demo-layout) { padding: 20px 16px 40px; }
 }
+
+/* AI answers */
+.msg.ai a { color: var(--purple); }
+.ai-note { display: block; margin-top: 8px; font-size: .72rem; color: var(--muted); font-style: italic; }

@@ -331,10 +331,103 @@ async function play(key) {
   busy = false;
 }
 
-function sendText(text) {
-  if (!text.trim() || busy) return;
-  addUser(text.trim());
-  play(route(text));
+// ---------- AI answers (Netlify function) ----------
+// Buttons and crisis keywords always use the fixed scripts above.
+// Other typed questions go to /api/chat, which answers from Extern's knowledge files.
+// If the function isn't set up (no API key, or opened as a local file) the scripts answer instead.
+const SAFETY_ROUTES = new Set(["crisis", "overdose"]);
+const AI = { available: location.protocol.startsWith("http") ? null : false, history: [] };
+
+function formatAI(text) {
+  return escapeHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/(\+?\d[\d ]{5,}\d)/g, (n) => `<a href="tel:${n.replace(/[^\d+]/g, "")}">${n}</a>`)
+    .replace(/([\w.+-]+@[\w-]+\.[\w.]+)/g, '<a href="mailto:$1">$1</a>');
+}
+
+function remember(role, content) {
+  AI.history.push({ role, content });
+  AI.history = AI.history.slice(-20);
+}
+
+async function askAI(text) {
+  busy = true;
+  clearChips();
+  const typing = document.createElement("div");
+  typing.className = "typing"; typing.textContent = "Extern Support is typing…";
+  $msgs.appendChild(typing); scroll();
+
+  let res;
+  try {
+    res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [...AI.history, { role: "user", content: text }] }),
+    });
+  } catch { res = null; }
+  if (!res || !res.ok || !res.body) {
+    typing.remove();
+    busy = false;
+    if (!res || res.status === 503 || res.status === 404) AI.available = false;
+    return false; // caller falls back to the scripts
+  }
+  AI.available = true;
+
+  const el = document.createElement("div");
+  el.className = "msg bot ai";
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let answer = "";
+  let problem = false;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    answer += decoder.decode(value, { stream: true });
+    if (answer.includes("\u0000")) { problem = true; answer = answer.split("\u0000")[0]; }
+    if (answer.trim()) {
+      if (!el.isConnected) { typing.remove(); $msgs.appendChild(el); }
+      el.innerHTML = formatAI(answer);
+      scroll();
+    }
+    if (problem) break;
+  }
+  typing.remove();
+  busy = false;
+
+  if (problem || !answer.trim()) {
+    if (el.isConnected) el.remove();
+    return false;
+  }
+  el.insertAdjacentHTML("beforeend", '<span class="ai-note">Automated answer. Please check important details with a person.</span>');
+  remember("user", text);
+  remember("assistant", answer.trim());
+
+  const wrap = document.createElement("div");
+  wrap.className = "chips";
+  [HUMAN, BACK].forEach((o) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = o.label;
+    b.onclick = () => { if (busy) return; addUser(o.label); play(o.to); };
+    wrap.appendChild(b);
+  });
+  $msgs.appendChild(wrap); scroll();
+  return true;
+}
+
+async function sendText(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  addUser(text);
+  const r = route(text);
+  if (SAFETY_ROUTES.has(r) || AI.available === false) {
+    if (SAFETY_ROUTES.has(r)) {
+      remember("user", text);
+      remember("assistant", "(The emergency safety message with 999, Samaritans 116 123 and Lifeline 0808 808 8000 was shown.)");
+    }
+    return play(r);
+  }
+  const answered = await askAI(text);
+  if (!answered) play(r === "fallback" ? "fallback" : r);
 }
 
 $form.addEventListener("submit", (e) => { e.preventDefault(); sendText($input.value); $input.value = ""; });
