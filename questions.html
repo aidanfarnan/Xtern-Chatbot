@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Example questions · Extern Support Chat (Mock-up)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Extern Support Chat <small>concept mock-up</small></div>
+    <nav>
+      <a href="index.html">Demo</a>
+      <a href="questions.html" class="active">Example questions</a>
+      <button class="quick-exit" onclick="location.replace('https://www.google.com/search?q=weather')">Quick exit ✕</button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>What could people ask?</h1>
+    <p class="lead">Real questions in the words people actually use. Click any question to try it in the demo.</p>
+
+    <div id="groups"></div>
+
+    <h2>Questions the chatbot asks (gentle triage)</h2>
+    <p>Kept short and optional. The bot only asks what it needs to point someone to the right help, and never asks for a full name or address.</p>
+    <table>
+      <thead><tr><th>Question</th><th>Why it's asked</th></tr></thead>
+      <tbody>
+        <tr><td>Are you safe right now?</td><td>Always asked first on urgent paths, so danger is spotted before anything else.</td></tr>
+        <tr><td>Where will you sleep tonight?</td><td>Separates "homeless tonight" from "at risk", which need very different help.</td></tr>
+        <tr><td>Which area are you in?</td><td>Services and phone numbers differ between Belfast, the rest of NI and the Republic of Ireland.</td></tr>
+        <tr><td>Do you have any children, pets or a partner with you?</td><td>Affects which emergency accommodation can take someone.</td></tr>
+        <tr><td>What would help most right now?</td><td>Lets the person lead: stopping, cutting down, using more safely or just talking.</td></tr>
+        <tr><td>Are you drinking every day / using benzos?</td><td>Flags risky withdrawal so the bot can advise against stopping suddenly alone.</td></tr>
+        <tr><td>Would you like to talk to a real person?</td><td>Offered on every path. The bot is a front door, not a replacement for staff.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Things the bot should never do</h2>
+    <div class="cards">
+      <div class="card"><h3>Give medical advice</h3><p>It shares general safety info and points to doctors, never dosages or diagnoses.</p></div>
+      <div class="card"><h3>Judge or lecture</h3><p>No "you should stop". Language is reviewed by people with lived experience.</p></div>
+      <div class="card"><h3>Promise a bed</h3><p>It explains how to ask and what to expect, but can't guarantee availability.</p></div>
+      <div class="card"><h3>Ignore a risk word</h3><p>Crisis keywords always override whatever flow the person is in.</p></div>
+    </div>
+  </main>
+
+  <footer>Concept mock-up prepared for Extern · Not a live service</footer>
+
+  <script>
+    const GROUPS = [
+      { title: "Somewhere to stay tonight", tag: "Homelessness", qs: [
+        ["I've got nowhere to sleep tonight", "Safety check, area, then the right emergency number"],
+        ["Are there any hostels with beds free?", "How to ask for emergency accommodation"],
+        ["Can I bring my dog to a hostel?", "Explains asking about pets when calling"],
+        ["Do I need ID to get a bed?", "Reassures that ID isn't needed tonight"],
+        ["What happens when I call the Housing Executive?", "Walks through the call so it feels less scary"],
+      ]},
+      { title: "Day-to-day survival", tag: "Homelessness", qs: [
+        ["Where can I get food today?", "Soup runs, food banks and meal times"],
+        ["Where can I get a shower?", "Day centres for showers, laundry and charging"],
+        ["I need warm clothes", "Day centres and clothing banks"],
+        ["Can I see a doctor without an address?", "Yes, explains GP registration rights"],
+      ]},
+      { title: "At risk of losing my home", tag: "Prevention", qs: [
+        ["My landlord is kicking me out", "Don't leave yet, get free legal advice"],
+        ["I'm behind on my rent", "Advice lines plus Extern budgeting support"],
+        ["I'm getting out of prison next week", "Get a referral in before release"],
+        ["My family has thrown me out", "Homelessness assessment and outreach"],
+      ]},
+      { title: "Drugs and alcohol", tag: "Substance use", qs: [
+        ["I want to stop drinking", "Warns about withdrawal, offers safe routes in"],
+        ["How do I get on a methadone programme?", "Referral routes via GP or Extern"],
+        ["Will I get reported to the police if I tell you what I use?", "Explains confidentiality"],
+        ["What is naloxone?", "Plain explanation and where to get it free"],
+        ["How can I use more safely?", "Harm reduction tips and needle exchanges"],
+        ["What happens at the first appointment?", "Sets expectations, you set the goals"],
+      ]},
+      { title: "Emergencies", tag: "Crisis", qs: [
+        ["My mate isn't breathing", "Immediate 999 and overdose steps"],
+        ["I don't want to be here anymore", "Crisis lines shown straight away"],
+        ["I'm not safe where I'm staying", "Emergency and safe accommodation"],
+      ]},
+      { title: "Worried about someone else", tag: "Friends & family", qs: [
+        ["There's someone sleeping rough near my work", "How to alert the outreach team"],
+        ["I'm worried about my son's drug use", "Family support, even if they're not ready"],
+        ["How can I help my partner who drinks too much?", "Support for the person and for you"],
+      ]},
+    ];
+    const root = document.getElementById("groups");
+    root.innerHTML = GROUPS.map(g => `
+      <section class="q-group">
+        <h2>${g.title} <span class="tag">${g.tag}</span></h2>
+        <ul class="q-list">${g.qs.map(([q, hint]) =>
+          `<li><a href="index.html?q=${encodeURIComponent(q)}">“${q}”<span>${hint}</span></a></li>`).join("")}
+        </ul>
+      </section>`).join("");
+  </script>
+</body>
+</html>
