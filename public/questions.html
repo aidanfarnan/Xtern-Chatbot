@@ -4,25 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Example questions · Extern Support Chat (Mock-up)</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>DEMO · Example questions (not a real service)</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="assets/logo-light.png" alt="Extern"><span class="divider"></span><span>Support Chat <small>concept mock-up</small></span></a>
+    <a class="brand" href="index.html"><img src="assets/icon.svg" alt=""><span>Support Chat <small class="demo-tag">DEMO</small></span></a>
     <nav>
       <a href="index.html">Demo</a>
       <a href="questions.html" class="active">Example questions</a>
       <button class="quick-exit" onclick="location.replace('https://www.google.com/search?q=weather')">Quick exit ✕</button>
     </nav>
   </header>
+  <div class="demo-banner" role="alert">
+    <strong>⚠️ DEMO ONLY. NOT A REAL SERVICE.</strong>
+    <span>Nothing here is advice and may be wrong. No one reads these messages. In an emergency call <a href="tel:999">999</a> or <a href="tel:112">112</a>. Samaritans: <a href="tel:116123">116 123</a>.</span>
+  </div>
+
+  <div class="demo-notice" id="demoNotice" role="dialog" aria-modal="true" aria-labelledby="demoNoticeTitle" hidden>
+    <div class="demo-notice-box">
+      <h2 id="demoNoticeTitle">⚠️ This is a demonstration, not a real service</h2>
+      <ul>
+        <li><strong>Nothing here is advice.</strong> Answers are examples and may be wrong, incomplete or out of date.</li>
+        <li><strong>No one reads these messages</strong> and no one will reply or follow up.</li>
+        <li>This demo is <strong>not run by, or connected to,</strong> any of the services or organisations it mentions.</li>
+        <li>Do not rely on it for decisions about your health, safety, housing or drug and alcohol use.</li>
+      </ul>
+      <div class="demo-notice-help">
+        <strong>If you need help now:</strong> call <a href="tel:999">999</a> or <a href="tel:112">112</a> in an emergency.
+        Samaritans, free and 24/7 in the UK and Ireland: <a href="tel:116123">116 123</a>.
+      </div>
+      <div class="demo-notice-actions">
+        <button type="button" class="btn" data-accept>I understand this is only a demo</button>
+        <button type="button" class="btn-plain" data-leave>Leave this site</button>
+      </div>
+    </div>
+  </div>
 
   <main class="page">
     <h1>What could people ask?</h1>
-    <p class="lead">Real questions in the words people actually use. Click any question to try it in the demo.</p>
+    <p class="lead">Example questions in the words people actually use. Click any question to try it in the demo. Answers are examples only, not advice.</p>
 
     <div id="groups"></div>
 
@@ -50,7 +74,7 @@
     </div>
   </main>
 
-  <footer><img src="assets/logo-light.png" alt="Extern">Concept mock-up prepared for Extern · Not a live service</footer>
+  <footer><strong>Demonstration only. Not a real service and not advice.</strong><br>Not run by or connected to any organisation or service mentioned. In an emergency call 999 or 112.</footer>
 
   <script>
     const GROUPS = [
@@ -69,13 +93,13 @@
       ]},
       { title: "At risk of losing my home", tag: "Prevention", qs: [
         ["My landlord is kicking me out", "Don't leave yet, get free legal advice"],
-        ["I'm behind on my rent", "Advice lines plus Extern budgeting support"],
+        ["I'm behind on my rent", "Advice lines plus budgeting support"],
         ["I'm getting out of prison next week", "Get a referral in before release"],
         ["My family has thrown me out", "Homelessness assessment and outreach"],
       ]},
       { title: "Drugs and alcohol", tag: "Substance use", qs: [
         ["I want to stop drinking", "Warns about withdrawal, offers safe routes in"],
-        ["How do I get on a methadone programme?", "Referral routes via GP or Extern"],
+        ["How do I get on a methadone programme?", "Referral routes via a GP or drug and alcohol service"],
         ["Will I get reported to the police if I tell you what I use?", "Explains confidentiality"],
         ["What is naloxone?", "Plain explanation and where to get it free"],
         ["How can I use more safely?", "Harm reduction tips and needle exchanges"],
@@ -101,5 +125,6 @@
         </ul>
       </section>`).join("");
   </script>
+  <script src="demo-notice.js"></script>
 </body>
 </html>

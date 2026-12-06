@@ -4,33 +4,53 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Extern Support Chat (Mock-up)</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>DEMO · Support Chat (not a real service)</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="assets/logo-light.png" alt="Extern"><span class="divider"></span><span>Support Chat <small>concept mock-up</small></span></a>
+    <a class="brand" href="index.html"><img src="assets/icon.svg" alt=""><span>Support Chat <small class="demo-tag">DEMO</small></span></a>
     <nav>
       <a href="index.html" class="active">Demo</a>
       <a href="questions.html">Example questions</a>
       <button class="quick-exit" id="quickExit" title="Leave this site quickly (or press Esc twice)">Quick exit ✕</button>
     </nav>
   </header>
-  <div class="mock-banner">
-    This is a demonstration only. Button answers are scripted, typed questions can be answered by AI from Extern’s knowledge files, and all details must be checked by Extern before any real launch.
-    Items in <span class="placeholder">yellow</span> are placeholders for Extern's own service details.
+  <div class="demo-banner" role="alert">
+    <strong>⚠️ DEMO ONLY. NOT A REAL SERVICE.</strong>
+    <span>Nothing here is advice and may be wrong. No one reads these messages. In an emergency call <a href="tel:999">999</a> or <a href="tel:112">112</a>. Samaritans: <a href="tel:116123">116 123</a>.</span>
+  </div>
+
+  <div class="demo-notice" id="demoNotice" role="dialog" aria-modal="true" aria-labelledby="demoNoticeTitle" hidden>
+    <div class="demo-notice-box">
+      <h2 id="demoNoticeTitle">⚠️ This is a demonstration, not a real service</h2>
+      <ul>
+        <li><strong>Nothing here is advice.</strong> Answers are examples and may be wrong, incomplete or out of date.</li>
+        <li><strong>No one reads these messages</strong> and no one will reply or follow up.</li>
+        <li>This demo is <strong>not run by, or connected to,</strong> any of the services or organisations it mentions.</li>
+        <li>Do not rely on it for decisions about your health, safety, housing or drug and alcohol use.</li>
+      </ul>
+      <div class="demo-notice-help">
+        <strong>If you need help now:</strong> call <a href="tel:999">999</a> or <a href="tel:112">112</a> in an emergency.
+        Samaritans, free and 24/7 in the UK and Ireland: <a href="tel:116123">116 123</a>.
+      </div>
+      <div class="demo-notice-actions">
+        <button type="button" class="btn" data-accept>I understand this is only a demo</button>
+        <button type="button" class="btn-plain" data-leave>Leave this site</button>
+      </div>
+    </div>
   </div>
 
   <main class="page demo-layout">
     <section class="phone" aria-label="Chatbot demo">
       <div class="chat-head">
-        <div class="avatar" aria-hidden="true"><img src="assets/favicon.svg" alt=""></div>
+        <div class="avatar" aria-hidden="true"><img src="assets/icon.svg" alt=""></div>
         <div>
-          <div class="title">Extern Support</div>
-          <div class="status">Anonymous · No judgement</div>
+          <div class="title">Support Assistant <span class="demo-tag">DEMO</span></div>
+          <div class="status">Example only · Not a real service</div>
         </div>
         <button class="help-now" id="helpNow">Help now</button>
       </div>
@@ -39,24 +59,25 @@
         <input id="input" autocomplete="off" placeholder="Type a message…" aria-label="Type a message">
         <button type="submit">Send</button>
       </form>
-      <div class="privacy">Don't share your full name or address. Chats in this demo aren't saved.</div>
+      <div class="privacy"><strong>Demo only, not advice.</strong> No one reads these messages. Don't share personal details.</div>
     </section>
 
     <section>
-      <h1>A friendly first point of contact, any time of day</h1>
+      <h1>Demo: a support chatbot for homelessness and addiction services</h1>
       <p class="lead">
-        A chatbot on Extern's website and phones that helps people who are homeless, at risk of losing their home,
-        or struggling with drugs or alcohol find the right help fast, and gets them to a real person when it matters.
+        An example of how a charity could use a chatbot to help people who are homeless, at risk of losing their home,
+        or struggling with drugs or alcohol find the right help fast, and reach a real person when it matters.
+        The service details used are sample content, and <span class="placeholder">yellow</span> items are gaps still to fill.
       </p>
       <p><a class="btn" href="questions.html">See the questions it could answer →</a></p>
 
-      <h2>What this mock-up shows</h2>
+      <h2>What this demo shows</h2>
       <div class="cards">
         <div class="card"><h3>Two pathways, one door</h3><p>Housing and substance use often go together. One chat handles both without making people pick a "category" first.</p></div>
         <div class="card"><h3>Safety first</h3><p>Words like "overdose" or "end it all" immediately show emergency numbers, whatever else is happening in the chat.</p></div>
         <div class="card"><h3>Tap, don't type</h3><p>Big button answers work on cheap phones, low literacy and shaky signal. Free typing still works too.</p></div>
         <div class="card"><h3>Anonymous by default</h3><p>No sign-up, no name needed. A quick exit button and Esc×2 shortcut hide the page instantly.</p></div>
-        <div class="card"><h3>Hand-off to a human</h3><p>Every path ends with a real contact: an Extern worker, outreach team or helpline, never a dead end.</p></div>
+        <div class="card"><h3>Hand-off to a human</h3><p>Every path ends with a real contact: a support worker, outreach team or helpline, never a dead end.</p></div>
         <div class="card"><h3>Harm reduction tone</h3><p>Plain, non-judgemental language. Meets people where they are, whether they want to stop or just stay safer.</p></div>
       </div>
 
@@ -65,14 +86,15 @@
 
       <h2>Possible next steps</h2>
       <div class="cards">
-        <div class="card"><h3>1. Content sign-off</h3><p>Extern staff confirm services, opening hours, phone numbers and the wording of every answer.</p></div>
+        <div class="card"><h3>1. Content sign-off</h3><p>The charity's staff confirm services, opening hours, phone numbers and the wording of every answer.</p></div>
         <div class="card"><h3>2. Safeguarding review</h3><p>Agree escalation rules, what's logged, data protection (GDPR) and how risk is flagged to staff.</p></div>
         <div class="card"><h3>3. Pilot</h3><p>Hosted on Netlify. Option to add an AI model behind the scripted flows for free-text questions, with strict guardrails.</p></div>
       </div>
     </section>
   </main>
 
-  <footer><img src="assets/logo-light.png" alt="Extern">Concept mock-up prepared for Extern · Not a live service</footer>
+  <footer><strong>Demonstration only. Not a real service and not advice.</strong><br>Not run by or connected to any organisation or service mentioned. In an emergency call 999 or 112.</footer>
   <script src="chat.js"></script>
+  <script src="demo-notice.js"></script>
 </body>
 </html>

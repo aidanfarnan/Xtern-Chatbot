@@ -1,6 +1,7 @@
-// Extern Support Chat: scripted mock-up.
-// Every bot answer lives in FLOWS below so Extern staff can review and edit wording in one place.
-// NOTE: phone numbers are believed correct at time of writing but MUST be verified by Extern before launch.
+// Support chat DEMO: scripted answers.
+// Every bot answer lives in FLOWS below so wording can be reviewed and edited in one place.
+// Service details are sample content (based on Extern's published services) and are not verified.
+// This is a demonstration, not a live service.
 
 const ph = (label) => `<span class="placeholder">${label}</span>`;
 const call = (name, number, note = "") =>
@@ -34,8 +35,9 @@ const HUMAN = { label: "Talk to a real person", to: "human" };
 const FLOWS = {
   welcome: {
     say: [
-      "Hi, I'm the Extern support assistant 👋",
-      "I can help you find somewhere to stay, get support with drugs or alcohol, or find someone to talk to. You don't need to give your name.\n\nWhat's going on for you today?",
+      "Hi, I'm a demo support assistant 👋",
+      "⚠️ This is a demonstration only, not a real service, and nothing here is advice. If you're in danger, call 999.",
+      "In this demo I can show how a chatbot might help someone find somewhere to stay, get support with drugs or alcohol, or find someone to talk to. You don't need to give your name.\n\nWhat's going on for you today?",
     ],
     options: MENU,
   },
@@ -61,7 +63,7 @@ const FLOWS = {
   tonightNI: {
     say: [
       `The Housing Executive has a legal duty to help if you're homeless tonight. Call them and say "I have nowhere to sleep tonight".${C.nihe}`,
-      `Extern's Homeless Support Team can then help with housing applications, benefits and support, at our King Street advice centre in Belfast or wherever you're staying:${C.hst}`,
+      `Extern's Homeless Support Team can then help with housing applications, benefits and support, at their King Street advice centre in Belfast or wherever you're staying:${C.hst}`,
       "Is there anything else you need right now?",
     ],
     options: [
@@ -74,14 +76,14 @@ const FLOWS = {
   tonightDublin: {
     say: [
       `In Dublin, call the Homeless Freephone to be placed in emergency accommodation tonight.${C.drhe}`,
-      `Or reach our team:${C.externOutreach}`,
+      `Or contact the outreach team:${C.externOutreach}`,
     ],
     options: [{ label: "Where can I get food?", to: "food" }, HUMAN, BACK],
   },
   tonightROI: {
     say: [
-      `Outside Dublin, contact the homeless section of your local county council. Out of hours, the Gardaí can connect you to emergency accommodation.\n\n${ph("Extern to add council numbers per county")}`,
-      `You can also contact us:${C.externOutreach}`,
+      `Outside Dublin, contact the homeless section of your local county council. Out of hours, the Gardaí can connect you to emergency accommodation.\n\n${ph("Details to add: council numbers per county")}`,
+      `You can also contact the outreach team:${C.externOutreach}`,
     ],
     options: [HUMAN, BACK],
   },
@@ -92,17 +94,17 @@ const FLOWS = {
     options: [{ label: "Where can I get food?", to: "food" }, HUMAN, BACK],
   },
   food: {
-    say: [`Here are places serving free food near you:\n\n${ph("Extern to add soup runs, food banks and meal times by area")}`, "Food banks usually need a referral. Our team can give you one."],
+    say: [`Here are places serving free food near you:\n\n${ph("Details to add: soup runs, food banks and meal times by area")}`, "Food banks usually need a referral, which a support worker can give you."],
     options: [{ label: "Somewhere to shower or charge my phone", to: "dayCentre" }, HUMAN, BACK],
   },
   dayCentre: {
-    say: [`Day centres offer showers, laundry, phone charging, hot drinks and someone to talk to:\n\n${ph("Extern to add day centre names, addresses and hours")}`],
+    say: [`Day centres offer showers, laundry, phone charging, hot drinks and someone to talk to:\n\n${ph("Details to add: day centre names, addresses and hours")}`],
     options: [{ label: "Where can I get food?", to: "food" }, HUMAN, BACK],
   },
   gp: {
     say: [
       "Yes. You can register with a GP even if you have no fixed address or ID. You can use a day centre or hostel address, or just say you're homeless.",
-      `Some areas also have specialist health teams for people who are homeless:\n\n${ph("Extern to add local homeless health services")}`,
+      `Some areas also have specialist health teams for people who are homeless:\n\n${ph("Details to add: local homeless health services")}`,
     ],
     options: [HUMAN, BACK],
   },
@@ -148,7 +150,7 @@ const FLOWS = {
   stop: {
     say: [
       "That's a big step, and it's worth being proud of.",
-      "⚠️ If you drink heavily every day, or use benzos, please don't stop suddenly on your own. Withdrawal can be dangerous. A doctor or our team can help you do it safely.",
+      "⚠️ If you drink heavily every day, or use benzos, please don't stop suddenly on your own. Withdrawal can be dangerous. A doctor or a drug and alcohol service can help you do it safely.",
       `Ways to get started:${C.externAddiction}${C.hseDrugs}\n\nYour GP can also refer you, and you don't need to be registered at an address to see one.`,
     ],
     options: [
@@ -164,13 +166,13 @@ const FLOWS = {
     options: [HUMAN, BACK],
   },
   alcohol: {
-    say: [`For alcohol support:\n\n${ph("Extern alcohol service + local AA meetings")}`, C.externAddiction],
+    say: [`For alcohol support:\n\n${ph("Details to add: alcohol service and local AA meetings")}`, C.externAddiction],
     options: [HUMAN, BACK],
   },
   harmReduction: {
     say: [
       "Some ways to stay safer:\n\n• Never use alone, or tell someone where you are\n• Start low and go slow, especially with a new batch\n• Don't mix drugs, or drugs and alcohol\n• Use clean equipment every time\n• Carry naloxone if you use opioids",
-      `Get free naloxone and clean equipment:\n\n${ph("Extern to add needle exchange / naloxone locations")}`,
+      `Get free naloxone and clean equipment:\n\n${ph("Details to add: needle exchange / naloxone locations")}`,
     ],
     options: [
       { label: "What is naloxone?", to: "naloxone" },
@@ -180,7 +182,7 @@ const FLOWS = {
   },
   naloxone: {
     say: [
-      "Naloxone is a medicine that can reverse an opioid overdose (heroin, methadone, some painkillers) for long enough to get help.\n\nIt's free, it's safe to give even if you're not sure it's an opioid overdose, and our team can show you how to use it in about 10 minutes.",
+      "Naloxone is a medicine that can reverse an opioid overdose (heroin, methadone, some painkillers) for long enough to get help.\n\nIt's free, it's safe to give even if you're not sure it's an opioid overdose, and a drug and alcohol service can show you how to use it in about 10 minutes.",
     ],
     options: [{ label: "Where can I get it?", to: "harmReduction" }, BACK],
   },
@@ -193,7 +195,7 @@ const FLOWS = {
     options: [{ label: "They're OK now, what next?", to: "afterOverdose" }, BACK],
   },
   afterOverdose: {
-    say: ["Naloxone can wear off before the drugs do, so they still need to be checked by a paramedic or hospital.", `Afterwards, our team can talk to you both:${C.externAddiction}`],
+    say: ["Naloxone can wear off before the drugs do, so they still need to be checked by a paramedic or hospital.", `Afterwards, a drug and alcohol service can talk to you both:${C.externAddiction}`],
     options: [HUMAN, BACK],
   },
 
@@ -208,14 +210,14 @@ const FLOWS = {
   roughSleeper: {
     say: [
       "If they're in danger or seem very unwell, call 999.",
-      `Otherwise, let our outreach team know where and when you saw them, plus a description. They'll go and offer support.${C.externOutreach}${C.nihe}`,
+      `Otherwise, let an outreach team know where and when you saw them, plus a description. They'll go and offer support.${C.externOutreach}${C.nihe}`,
     ],
     options: [BACK],
   },
   family: {
     say: [
       "Supporting someone you love can be exhausting, and your wellbeing matters too.",
-      `Extern offers support for families, even if your loved one isn't ready for help:\n\n${ph("Extern family support service details")}${C.hseDrugs}`,
+      `Extern offers support for families, even if your loved one isn't ready for help:\n\n${ph("Details to add: family support service")}${C.hseDrugs}`,
     ],
     options: [HUMAN, BACK],
   },
@@ -236,7 +238,7 @@ const FLOWS = {
   },
   human: {
     say: [
-      `You can speak to an Extern worker:${C.hst}${C.externHead}\n\n${ph("Live chat / WhatsApp hours")}\n\nOutside these hours:${C.samaritans}`,
+      `You can speak to a support worker:${C.hst}${C.externHead}\n\n${ph("Live chat / WhatsApp hours")}\n\nOutside these hours:${C.samaritans}`,
       `In the full version, this button could pass the chat to a staff member on live chat, with the person's permission.`,
     ],
     options: [BACK],
@@ -343,7 +345,7 @@ async function play(key) {
   remember("assistant", node.say.map(plainText).join("\n"));
   for (const line of node.say) {
     const typing = document.createElement("div");
-    typing.className = "typing"; typing.textContent = "Extern Support is typing…";
+    typing.className = "typing"; typing.textContent = "Assistant is typing…";
     $msgs.appendChild(typing); scroll();
     await sleep(Math.min(1100, 350 + line.length * 4));
     typing.remove();
@@ -359,7 +361,7 @@ async function play(key) {
 
 // ---------- AI answers (Netlify function) ----------
 // Buttons and crisis keywords always use the fixed scripts above.
-// Other typed questions go to /api/chat, which answers from Extern's knowledge files.
+// Other typed questions go to /api/chat, which answers from the knowledge files.
 // If the function isn't set up (no API key, or opened as a local file) the scripts answer instead.
 const SAFETY_ROUTES = new Set(["crisis", "overdose"]);
 const AI = { available: location.protocol.startsWith("http") ? null : false, history: [] };
@@ -387,7 +389,7 @@ async function askAI(text) {
   const controller = new AbortController();
   aiAbort = controller;
   const typing = document.createElement("div");
-  typing.className = "typing"; typing.textContent = "Extern Support is typing…";
+  typing.className = "typing"; typing.textContent = "Assistant is typing…";
   $msgs.appendChild(typing); scroll();
 
   const el = document.createElement("div");
@@ -434,7 +436,7 @@ async function askAI(text) {
     }
     if (!answer.trim()) return "failed";
 
-    el.insertAdjacentHTML("beforeend", '<span class="ai-note">Automated answer. Please check important details with a person.</span>');
+    el.insertAdjacentHTML("beforeend", '<span class="ai-note">⚠️ Demo AI answer: not advice and may be wrong. In an emergency call 999.</span>');
     remember("user", text);
     remember("assistant", answer.trim());
     addChips([HUMAN, BACK]);
