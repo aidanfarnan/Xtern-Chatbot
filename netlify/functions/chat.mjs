@@ -1,22 +1,22 @@
-// Extern Support Chat: AI answers for free-typed questions, using OpenAI (ChatGPT).
+// Extern Support Chat: AI answers for free-typed questions.
 //
 // The page (chat.js) still handles buttons and crisis keywords itself with fixed scripts.
 // Anything else typed is sent here and answered using only the documents in knowledge/.
 //
-// Setup: in Netlify, Site configuration > Environment variables, add OPENAI_API_KEY.
-// Optional:
-//   EXTERN_CHAT_MODEL      default gpt-4o-mini (an older, low-cost model)
+// Setup: in Netlify, Site configuration > Environment variables, add OPENAI_API_KEY or ANTHROPIC_API_KEY.
+// Which AI service and model to use is set by EXTERN_AI_PROVIDER and EXTERN_CHAT_MODEL:
+// see netlify/lib/ai-providers.mjs and the README.
+// Optional limits:
 //   EXTERN_DAILY_LIMIT     default 500 AI answers per day for the whole site
 //   EXTERN_HOURLY_PER_USER default 30 AI answers per hour from one connection
 // Without a key this returns 503 and the page falls back to its scripted answers.
 //
 // Privacy: message text is never logged or stored here. The daily counter stores only a number.
 
-import OpenAI from "openai";
 import { getStore } from "@netlify/blobs";
-import { KNOWLEDGE } from "./_generated/knowledge.mjs";
+import { KNOWLEDGE } from "../lib/_generated/knowledge.mjs";
+import { chooseProvider } from "../lib/ai-providers.mjs";
 
-const MODEL = process.env.EXTERN_CHAT_MODEL || "gpt-4o-mini";
 const DAILY_LIMIT = Number(process.env.EXTERN_DAILY_LIMIT) || 500;
 const HOURLY_PER_USER = Number(process.env.EXTERN_HOURLY_PER_USER) || 30;
 const MAX_MESSAGES = 20;
@@ -36,10 +36,12 @@ How to answer:
 - Stay on housing, homelessness, drugs and alcohol, wellbeing and Extern's services. For anything else, kindly say what you can help with.
 - Plain text only. You may use **bold** for a service name before its number.`;
 
-// Identical text on every request: OpenAI caches a repeated prompt start automatically, which lowers cost.
+// Identical text on every request, so providers can serve it from their prompt cache, which lowers cost.
 const SYSTEM = `${INSTRUCTIONS}\n\n<knowledge>\n${KNOWLEDGE}\n</knowledge>`;
 
-const client = process.env.OPENAI_API_KEY ? new OpenAI() : null;
+const ai = chooseProvider();
+if (ai.error) console.error(`AI answers are off: ${ai.error}`);
+else console.log(`AI answers use ${ai.name} (${ai.model})`);
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -109,9 +111,9 @@ function cleanMessages(input) {
 }
 
 export default async (req, context) => {
-  if (req.method === "GET") return json(200, { ai: Boolean(client) });
+  if (req.method === "GET") return json(200, { ai: !ai.error });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
-  if (!client) return json(503, { error: "not_configured" });
+  if (ai.error) return json(503, { error: "not_configured" });
 
   let body;
   try {
@@ -132,37 +134,20 @@ export default async (req, context) => {
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const completion = await client.chat.completions.create({
-          model: MODEL,
-          max_completion_tokens: 600,
-          temperature: 0.3,
-          stream: true,
-          stream_options: { include_usage: true },
-          messages: [{ role: "system", content: SYSTEM }, ...messages],
+        const result = await ai.adapter.stream({
+          system: SYSTEM,
+          messages,
+          onText: (text) => controller.enqueue(encoder.encode(text)),
         });
-        let finish = null;
-        let usage = null;
-        for await (const chunk of completion) {
-          const choice = chunk.choices?.[0];
-          if (choice?.delta?.content) controller.enqueue(encoder.encode(choice.delta.content));
-          if (choice?.finish_reason) finish = choice.finish_reason;
-          if (chunk.usage) usage = chunk.usage;
-        }
-        console.log(
-          JSON.stringify({
-            model: MODEL,
-            finish,
-            in: usage?.prompt_tokens,
-            cached: usage?.prompt_tokens_details?.cached_tokens,
-            out: usage?.completion_tokens,
-          })
-        );
-        if (finish === "content_filter") controller.enqueue(encoder.encode("\u0000REFUSAL"));
+        console.log(JSON.stringify({ provider: ai.name, model: ai.model, finish: result.finish, ...result.usage }));
+        if (result.finish === "refused") controller.enqueue(encoder.encode("\u0000REFUSAL"));
       } catch (err) {
-        if (err instanceof OpenAI.RateLimitError) console.error("OpenAI rate limit or quota reached");
-        else if (err instanceof OpenAI.AuthenticationError) console.error("Invalid OPENAI_API_KEY");
-        else if (err instanceof OpenAI.APIError) console.error(`OpenAI error ${err.status}: ${err.message}`);
-        else console.error("Chat function error:", err?.message);
+        // Both SDKs put the HTTP status on API errors. The key itself is never logged.
+        const status = err?.status;
+        if (status === 401) console.error(`${ai.name}: the API key was rejected`);
+        else if (status === 429) console.error(`${ai.name}: rate limit or spending limit reached`);
+        else if (status === 404) console.error(`${ai.name}: model "${ai.model}" not found`);
+        else console.error(`${ai.name} error${status ? " " + status : ""}: ${err?.message}`);
         controller.enqueue(encoder.encode("\u0000ERROR"));
       } finally {
         controller.close();

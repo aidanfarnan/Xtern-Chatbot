@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve("knowledge");
-const outDir = path.resolve("netlify/functions/_generated");
+const outDir = path.resolve("netlify/lib/_generated");
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

@@ -1,5 +1,5 @@
 node_modules/
 .netlify/
-netlify/functions/_generated/
+netlify/lib/_generated/
 reports/
 .env
