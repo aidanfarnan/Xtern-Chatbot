@@ -7,6 +7,12 @@ It's a static site (HTML, CSS, JS) with scripted answers, so there's no server, 
 - `questions.html`: example questions people could ask (each opens in the demo), the triage questions the bot asks, and what it should never do
 - `chat.js`: all conversation content lives in `FLOWS` and the keyword routing in `RULES`, so wording is easy to review and edit
 - `netlify.toml`: Netlify config with basic security headers
+- `assets/`: Extern logo and icon, taken from extern.org
+
+## Branding
+
+Styled to match extern.org: Lato font, navy `#1d2f3d`, purple `#9359a1`, green `#39b54a` and the lime to green gradient `#c8ca00 → #39b54a`.
+The Homeless Support Team contact (028 9033 0433, hst@extern.org) is taken from Extern's HST page.
 
 ## Deploy to Netlify
 

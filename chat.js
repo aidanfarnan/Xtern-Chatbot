@@ -15,7 +15,9 @@ const C = {
   drhe: call("Homeless Freephone (Dublin)", "1800 707 707", "Emergency accommodation in Dublin"),
   threshold: call("Threshold (ROI)", "1800 454 454", "Advice for renters at risk of losing their home"),
   hseDrugs: call("HSE Drugs & Alcohol Helpline (ROI)", "1800 459 459"),
+  hst: call("Extern Homeless Support Team", "028 9033 0433", 'Belfast, North Down &amp; Ards, Mid-Ulster, Enniskillen · <span class="nolink">hst@extern.org</span>'),
   externOutreach: `<span class="contact">🤝 Extern outreach team: ${ph("phone number + hours")}</span>`,
+  externHead: call("Extern main office (NI)", "028 9084 0555", "Mon to Fri, 9am to 5pm"),
   externAddiction: `<span class="contact">🤝 Extern drug &amp; alcohol service: ${ph("referral number / drop-in times")}</span>`,
 };
 
@@ -59,7 +61,7 @@ const FLOWS = {
   tonightNI: {
     say: [
       `The Housing Executive has a legal duty to help if you're homeless tonight. Call them and say "I have nowhere to sleep tonight".${C.nihe}`,
-      `Our outreach team can also come and find you:${C.externOutreach}`,
+      `Extern's Homeless Support Team can then help with housing applications, benefits and support, at our King Street advice centre in Belfast or wherever you're staying:${C.hst}`,
       "Is there anything else you need right now?",
     ],
     options: [
@@ -117,7 +119,7 @@ const FLOWS = {
     say: [
       "Don't ignore letters or leave the property until you've had advice. In most cases a landlord has to follow a legal process, and you may have more time than you think.",
       `Get free, independent advice:${C.housingRights}${C.threshold}`,
-      `Extern can also support you with benefits and budgeting:${ph("Extern floating support referral details")}`,
+      `Extern's Homeless Support Team can help with appeals, talking to your landlord, benefits and keeping your tenancy:${C.hst}`,
     ],
     options: [HUMAN, BACK],
   },
@@ -125,7 +127,7 @@ const FLOWS = {
     say: [
       "Contact the Housing Executive (NI) or your council (ROI) as soon as possible, ideally before you have to leave. Ask for a homelessness assessment.",
       `${C.nihe}`,
-      `If you're leaving prison, hospital or care, ask your key worker to make a referral before your release date.${C.externOutreach}`,
+      `If you're leaving prison, hospital or care, ask your key worker to make a referral before your release date.${C.hst}`,
     ],
     options: [HUMAN, BACK],
   },
@@ -234,7 +236,7 @@ const FLOWS = {
   },
   human: {
     say: [
-      `You can speak to an Extern worker:\n\n${ph("Phone · WhatsApp · Live chat hours")}\n\nOutside these hours:${C.samaritans}`,
+      `You can speak to an Extern worker:${C.hst}${C.externHead}\n\n${ph("Live chat / WhatsApp hours")}\n\nOutside these hours:${C.samaritans}`,
       `In the full version, this button could pass the chat to a staff member on live chat, with the person's permission.`,
     ],
     options: [BACK],
