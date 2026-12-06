@@ -286,13 +286,27 @@ const $msgs = document.getElementById("messages");
 const $form = document.getElementById("composer");
 const $input = document.getElementById("input");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Only one reply plays at a time. Safety actions (Help now, urgent buttons, crisis words) always
+// interrupt whatever is playing or loading, so a slow AI answer can never block emergency help.
 let busy = false;
+let runId = 0;
+let aiAbort = null;
+function startRun() {
+  runId++;
+  if (aiAbort) { aiAbort.abort(); aiAbort = null; }
+  $msgs.querySelectorAll(".typing").forEach((t) => t.remove());
+  busy = true;
+  return runId;
+}
+function endRun(id) { if (id === runId) busy = false; }
 
 function escapeHtml(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 function scroll() { $msgs.scrollTop = $msgs.scrollHeight; }
 function clearChips() { $msgs.querySelectorAll(".chips").forEach((c) => c.remove()); }
+function plainText(html) { const d = document.createElement("div"); d.innerHTML = html; return d.textContent.trim(); }
 
 function addUser(text) {
   const el = document.createElement("div");
@@ -301,34 +315,46 @@ function addUser(text) {
   $msgs.appendChild(el); scroll();
 }
 
+function isSafety(option) { return option.urgent || SAFETY_ROUTES.has(option.to); }
+
+function addChips(options) {
+  const wrap = document.createElement("div");
+  wrap.className = "chips";
+  options.forEach((o) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (o.urgent ? " urgent" : "");
+    b.textContent = o.label;
+    b.onclick = () => {
+      if (busy && !isSafety(o)) return;
+      addUser(o.label);
+      remember("user", o.label);
+      play(o.to);
+    };
+    wrap.appendChild(b);
+  });
+  $msgs.appendChild(wrap); scroll();
+}
+
 async function play(key) {
+  const id = startRun();
   const node = FLOWS[key] || FLOWS.fallback;
-  busy = true;
   clearChips();
+  // The AI sees what the scripts said, so typing after using the buttons keeps the context.
+  remember("assistant", node.say.map(plainText).join("\n"));
   for (const line of node.say) {
     const typing = document.createElement("div");
     typing.className = "typing"; typing.textContent = "Extern Support is typing…";
     $msgs.appendChild(typing); scroll();
     await sleep(Math.min(1100, 350 + line.length * 4));
     typing.remove();
+    if (id !== runId) return; // interrupted by a safety action
     const el = document.createElement("div");
     el.className = "msg bot" + (node.alert ? " alert" : "");
     el.innerHTML = line;
     $msgs.appendChild(el); scroll();
   }
-  if (node.options) {
-    const wrap = document.createElement("div");
-    wrap.className = "chips";
-    node.options.forEach((o) => {
-      const b = document.createElement("button");
-      b.className = "chip" + (o.urgent ? " urgent" : "");
-      b.textContent = o.label;
-      b.onclick = () => { if (busy) return; addUser(o.label); play(o.to); };
-      wrap.appendChild(b);
-    });
-    $msgs.appendChild(wrap); scroll();
-  }
-  busy = false;
+  if (node.options) addChips(node.options);
+  endRun(id);
 }
 
 // ---------- AI answers (Netlify function) ----------
@@ -345,103 +371,116 @@ function formatAI(text) {
     .replace(/([\w.+-]+@[\w-]+\.[\w.]+)/g, '<a href="mailto:$1">$1</a>');
 }
 
+// Conversation so far, sent with each AI question. Consecutive turns from the same side are merged.
 function remember(role, content) {
-  AI.history.push({ role, content });
+  if (!content) return;
+  const last = AI.history[AI.history.length - 1];
+  if (last && last.role === role) last.content = `${last.content}\n${content}`.slice(-1500);
+  else AI.history.push({ role, content: content.slice(-1500) });
   AI.history = AI.history.slice(-20);
 }
 
+// Returns "answered", "failed" (show the scripted answer instead) or "interrupted" (a safety action took over).
 async function askAI(text) {
-  busy = true;
+  const id = startRun();
   clearChips();
+  const controller = new AbortController();
+  aiAbort = controller;
   const typing = document.createElement("div");
   typing.className = "typing"; typing.textContent = "Extern Support is typing…";
   $msgs.appendChild(typing); scroll();
 
-  let res;
+  const el = document.createElement("div");
+  el.className = "msg bot ai";
   try {
-    res = await fetch("/api/chat", {
+    const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ messages: [...AI.history, { role: "user", content: text }] }),
+      signal: controller.signal,
     });
-  } catch { res = null; }
-  if (!res || !res.ok || !res.body) {
-    typing.remove();
-    busy = false;
-    if (!res || res.status === 503 || res.status === 404) AI.available = false;
-    if (res && res.status === 429) {
-      const info = await res.json().catch(() => ({}));
-      if (info.error === "daily_limit") AI.available = false; // use the scripts for the rest of this visit
-      const el = document.createElement("div");
-      el.className = "msg bot";
-      el.textContent = info.error === "daily_limit"
-        ? "I can't answer typed questions right now, but the options below still work, and you can always call one of the numbers I give."
-        : "You're sending messages quite quickly. Please wait a minute before typing again. In the meantime, these options still work:";
-      $msgs.appendChild(el); scroll();
+    if (!res.ok || !res.body) {
+      if (res.status === 503 || res.status === 404) AI.available = false;
+      if (res.status === 429) {
+        const info = await res.json().catch(() => ({}));
+        if (id !== runId) return "interrupted";
+        if (info.error === "daily_limit") AI.available = false; // use the scripts for the rest of this visit
+        const note = document.createElement("div");
+        note.className = "msg bot";
+        note.textContent = info.error === "daily_limit"
+          ? "I can't answer typed questions right now, but the options below still work, and you can always call one of the numbers I give."
+          : "You're sending messages quite quickly. Please wait a minute before typing again. In the meantime, these options still work:";
+        $msgs.appendChild(note); scroll();
+      }
+      return "failed";
     }
-    return false; // caller falls back to the scripts
-  }
-  AI.available = true;
+    AI.available = true;
 
-  const el = document.createElement("div");
-  el.className = "msg bot ai";
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let answer = "";
-  let problem = false;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    answer += decoder.decode(value, { stream: true });
-    if (answer.includes("\u0000")) { problem = true; answer = answer.split("\u0000")[0]; }
-    if (answer.trim()) {
-      if (!el.isConnected) { typing.remove(); $msgs.appendChild(el); }
-      el.innerHTML = formatAI(answer);
-      scroll();
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let answer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      answer += decoder.decode(value, { stream: true });
+      const problem = answer.includes("\u0000");
+      if (problem) answer = answer.split("\u0000")[0];
+      if (answer.trim()) {
+        if (!el.isConnected) { typing.remove(); $msgs.appendChild(el); }
+        el.innerHTML = formatAI(answer);
+        scroll();
+      }
+      if (problem) { reader.cancel().catch(() => {}); throw new Error("answer_problem"); }
     }
-    if (problem) break;
-  }
-  typing.remove();
-  busy = false;
+    if (!answer.trim()) return "failed";
 
-  if (problem || !answer.trim()) {
+    el.insertAdjacentHTML("beforeend", '<span class="ai-note">Automated answer. Please check important details with a person.</span>');
+    remember("user", text);
+    remember("assistant", answer.trim());
+    addChips([HUMAN, BACK]);
+    return "answered";
+  } catch {
+    // Network drop, stream error, a problem marker from the server, or a safety interruption.
+    if (id !== runId) return "interrupted";
     if (el.isConnected) el.remove();
-    return false;
+    return "failed";
+  } finally {
+    typing.remove();
+    if (aiAbort === controller) aiAbort = null;
+    endRun(id);
   }
-  el.insertAdjacentHTML("beforeend", '<span class="ai-note">Automated answer. Please check important details with a person.</span>');
-  remember("user", text);
-  remember("assistant", answer.trim());
+}
 
-  const wrap = document.createElement("div");
-  wrap.className = "chips";
-  [HUMAN, BACK].forEach((o) => {
-    const b = document.createElement("button");
-    b.className = "chip"; b.textContent = o.label;
-    b.onclick = () => { if (busy) return; addUser(o.label); play(o.to); };
-    wrap.appendChild(b);
+// Returns false if the message wasn't accepted (so the text stays in the box).
+function sendText(text) {
+  text = text.trim();
+  if (!text) return false;
+  const r = route(text);
+  const safety = SAFETY_ROUTES.has(r);
+  if (busy && !safety) return false;
+  addUser(text);
+  if (safety || AI.available === false) {
+    remember("user", text);
+    play(r);
+    return true;
+  }
+  askAI(text).then((outcome) => {
+    if (outcome !== "failed") return;
+    remember("user", text);
+    play(r);
   });
-  $msgs.appendChild(wrap); scroll();
   return true;
 }
 
-async function sendText(text) {
-  text = text.trim();
-  if (!text || busy) return;
-  addUser(text);
-  const r = route(text);
-  if (SAFETY_ROUTES.has(r) || AI.available === false) {
-    if (SAFETY_ROUTES.has(r)) {
-      remember("user", text);
-      remember("assistant", "(The emergency safety message with 999, Samaritans 116 123 and Lifeline 0808 808 8000 was shown.)");
-    }
-    return play(r);
-  }
-  const answered = await askAI(text);
-  if (!answered) play(r === "fallback" ? "fallback" : r);
-}
-
-$form.addEventListener("submit", (e) => { e.preventDefault(); sendText($input.value); $input.value = ""; });
-document.getElementById("helpNow").onclick = () => { if (!busy) { addUser("I need help now"); play("crisis"); } };
+$form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (sendText($input.value)) $input.value = "";
+});
+document.getElementById("helpNow").onclick = () => {
+  addUser("I need help now");
+  remember("user", "I need help now");
+  play("crisis");
+};
 
 // Quick exit: button or pressing Esc twice. Replaces history entry so Back doesn't return here.
 function quickExit() { window.location.replace("https://www.google.com/search?q=weather"); }
